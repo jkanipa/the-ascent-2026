@@ -50,6 +50,9 @@ Timing lives in the `T` table in `src/film.js`; the score in `mix.py` mirrors it
 - `src/player.js`: live playback with adaptive resolution, plus the `window.render(t)` frame contract used for the MP4 export.
 - Pipeline from `repos/lemo-opuscar`: frame capture (`core/render/video.mjs`), mastering (`core/render/mux.sh`) and foley helpers (`core/audio/sfx.py`).
 
+## Realistic scenery
+The illustrated scenes (the lab that moved, the crevasse) stand on the real 3D massif from the main film, seen from a fixed viewpoint (`VIEWS` in `src/scenery.js`), with a painted foreground in true perspective: the rocky moraine of Base Camp or the wind-packed snow of the Western Cwm. Base Camp has expedition dome tents, a mess tent, prayer flags and the puja altar; the main film's Base Camp, speech and campfire show tents too. Characters are drawn at adult proportions (about seven heads tall; `KU`/`KH` in `src/characters.js`).
+
 ## Prototypes: the new challenge style
 Each challenge becomes one continuous illustrated scene (no chapter cards), a match cut into the real numbers, a story panel, and a deep-dive page (press `↓`, `↑`/`Esc` to return).
 

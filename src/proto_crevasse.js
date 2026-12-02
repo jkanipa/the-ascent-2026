@@ -86,7 +86,7 @@ const WALK_Y = 870, CSZ = 178, HARN = 78;
 const ROPE_TEAM = [{ id: 'leader', L: LEADER.look }, ...[2, 4, 7, 11, 15].map(i => ({ id: TEAM[i].id, L: TEAM[i].look }))];
 const LINE_X = k => 868 - 106 * k, FAR_X = k => 1640 - 106 * k;
 const CP0 = [950, 676], CP1 = [1112, 1110];
-let RIDGES = null, CRACK = null, SAS = null;
+let RIDGES = null, CRACK = null, SAS = null, CSCENE = null;
 function buildDiorama() {
   RIDGES = [makeRidge(11, 610, 7, 170, 330, 190, 380), makeRidge(23, 650, 9, 90, 200, 150, 300), makeRidge(37, 690, 6, 40, 110, 200, 400)];
   // the crack: a jittered centre line with per-edge zigzags
@@ -95,6 +95,8 @@ function buildDiorama() {
   for (let i = 0; i <= N; i++) { const v = i / N; j = j * 0.7 + (r() - 0.5) * 9;
     CRACK.c.push([lerp(CP0[0], CP1[0], v) + nrm[0] * j, lerp(CP0[1], CP1[1], v) + nrm[1] * j]); CRACK.jl.push((r() - 0.5) * 2); CRACK.jr.push((r() - 0.5) * 2); }
   SAS = makeSnowfield(2100, 46);
+  if (PGL) CSCENE = { view: 'c2', ground: makeGround('snow', 0) };
+  const rw = rng(92); CRACK.layers = Array.from({ length: 9 }, () => [rw(), rw()]); CRACK.runs = Array.from({ length: 40 }, () => [rw(), rw(), rw()]);
 }
 function crackOpen(t) { return eo(seg(t, PT.crack, PT.crack + 0.9)); }
 function crackEdges(o) { const L = [], R = [];
@@ -109,22 +111,42 @@ function drawCrack(t, o) {
       const v0 = (WALK_Y - CP0[1]) / (CP1[1] - CP0[1]), i0 = Math.max(0, Math.floor((v0 - 0.5 * eo(pre)) * CRACK.N)), i1 = Math.min(CRACK.N, Math.ceil((v0 + 0.55 * eo(pre)) * CRACK.N));
       X.save(); X.strokeStyle = 'rgba(30,50,90,0.85)'; X.lineWidth = 1.6; pathOf(CRACK.c.slice(i0, i1 + 1)); X.stroke(); X.restore(); }
     return; }
-  const [L, R] = crackEdges(o), poly = L.concat(R.slice().reverse());
-  X.save(); pathOf(poly, true); const g = X.createLinearGradient(CP0[0], CP0[1], CP1[0], CP1[1]); g.addColorStop(0, '#16305a'); g.addColorStop(1, '#040a18'); X.fillStyle = g; X.fill();
+  const [L, R] = crackEdges(o), poly = L.concat(R.slice().reverse()), N = CRACK.N;
+  // the surface sags toward the crack: a soft blue shadow along both lips
+  X.save(); X.lineJoin = 'round'; X.strokeStyle = 'rgba(70,104,160,0.22)'; X.lineWidth = 22 * o; pathOf(R.map((p, i) => [p[0] - CRACK.nrm[0] * 6, p[1] - CRACK.nrm[1] * 6])); X.stroke();
+  X.lineWidth = 12 * o; pathOf(L.map((p, i) => [p[0] + CRACK.nrm[0] * 4, p[1] + CRACK.nrm[1] * 4])); X.stroke(); X.restore();
+  X.save(); pathOf(poly, true); const g = X.createLinearGradient(CP0[0], CP0[1], CP1[0], CP1[1]); g.addColorStop(0, '#0b1d3c'); g.addColorStop(1, '#01040b'); X.fillStyle = g; X.fill();
   X.clip();
-  // far ice wall, sunlit blue, falling into darkness
-  const wall = L.map((p, i) => [lerp(p[0], R[i][0], 0.45), lerp(p[1], R[i][1], 0.45) + 30 * o]);
-  pathOf(L.concat(wall.slice().reverse()), true); const wg = X.createLinearGradient(0, 600, 0, 1080); wg.addColorStop(0, 'rgba(120,180,235,0.9)'); wg.addColorStop(1, 'rgba(30,70,130,0.4)'); X.fillStyle = wg; X.fill();
-  X.strokeStyle = 'rgba(200,232,255,0.35)'; X.lineWidth = 1; for (let k = 1; k < 4; k++) { pathOf(L.map((p, i) => [lerp(p[0], wall[i][0], k / 4), lerp(p[1], wall[i][1], k / 4) + k * 6])); X.stroke(); }
+  // the far wall: a layer of snowpack over glacial ice, lit blue near the top, falling into darkness
+  const depthAt = i => (26 + 190 * (i / N)) * o, wall = L.map((p, i) => [lerp(p[0], R[i][0], 0.55), lerp(p[1], R[i][1], 0.55) + depthAt(i)]);
+  pathOf(L.concat(wall.slice().reverse()), true);
+  const wg = X.createLinearGradient(0, 640, 0, 1110); wg.addColorStop(0, '#a8daf2'); wg.addColorStop(0.35, '#4f98cf'); wg.addColorStop(0.75, '#1a4a86'); wg.addColorStop(1, '#0a1f45'); X.fillStyle = wg; X.fill();
+  // darkness grows with depth inside the wall
+  X.save(); X.clip(); for (let k = 0; k < 6; k++) { const u = (k + 1) / 7; X.fillStyle = `rgba(4,12,30,${0.13})`; pathOf(L.map((p, i) => [lerp(p[0], wall[i][0], u), lerp(p[1], wall[i][1], u)]).concat(wall.slice().reverse()), true); X.fill(); }
+  // annual layers: thin bright and dark bands parallel to the lip
+  CRACK.layers.forEach(([a, b], k) => { const u = 0.12 + k * 0.095 + a * 0.03; X.strokeStyle = b > 0.5 ? 'rgba(214,240,255,0.32)' : 'rgba(10,30,70,0.35)'; X.lineWidth = (0.6 + b * 1.6) * o;
+    pathOf(L.map((p, i) => [lerp(p[0], wall[i][0], u), lerp(p[1], wall[i][1], u) + Math.sin(i * 0.7 + a * 9) * 1.5])); X.stroke(); });
+  // melt runnels down the wall
+  for (const [a, b, c] of CRACK.runs) { const i = Math.floor(lerp(4, N - 2, a)), p = L[i], q = wall[i], len = 0.3 + b * 0.6;
+    X.strokeStyle = `rgba(200,236,255,${0.12 + c * 0.18})`; X.lineWidth = (0.6 + c) * (0.5 + i / N); X.beginPath(); X.moveTo(p[0], p[1] + 6 * o); X.lineTo(lerp(p[0], q[0], len), lerp(p[1], q[1], len)); X.stroke(); }
+  X.restore();
+  // the snowpack band right under the lip
+  pathOf(L.concat(L.map((p, i) => [lerp(p[0], wall[i][0], 0.09), lerp(p[1], wall[i][1], 0.09)]).reverse()), true); const sg = X.createLinearGradient(0, 640, 0, 1110); sg.addColorStop(0, 'rgba(240,248,255,0.95)'); sg.addColorStop(1, 'rgba(206,230,248,0.9)'); X.fillStyle = sg; X.fill();
+  // light glowing through the ice
+  const mid = L[Math.floor(N * 0.55)]; const ig = X.createRadialGradient(mid[0], mid[1] + 60, 0, mid[0], mid[1] + 60, 260 * o); ig.addColorStop(0, 'rgba(110,190,240,0.25)'); ig.addColorStop(1, 'rgba(110,190,240,0)'); X.fillStyle = ig; X.fillRect(mid[0] - 300, mid[1] - 200, 600, 600);
+  // icicles hanging from the far lip
+  for (let i = 3; i < N; i += 2) { const p = L[i], k = 0.4 + i / N, len = (5 + 12 * hsh(i + 400)) * k * o; X.fillStyle = 'rgba(226,244,255,0.85)'; X.beginPath(); X.moveTo(p[0] - 2.2 * k, p[1] + 3 * k); X.lineTo(p[0] + 2.2 * k, p[1] + 3 * k); X.lineTo(p[0] + 0.3, p[1] + 3 * k + len); X.closePath(); X.fill(); }
   // chunks of the snow bridge tumbling in
   for (let i = 0; i < 46; i++) { const t0 = PT.crack + hsh(i + 50) * 1.1, age = t - t0; if (age < 0 || age > 1.6) continue;
     const vi = 0.25 + hsh(i + 70) * 0.7, k = Math.floor(vi * CRACK.N), side = i % 2 ? L : R, p = side[k];
     const x = lerp(p[0], CRACK.c[k][0], eo(clamp(age * 1.5))) + (hsh(i) - 0.5) * 10, y = p[1] + 320 * age * age + 10 * age, s = (3 + hsh(i + 9) * 9) * (1 - age * 0.4);
     X.globalAlpha = clamp(1 - age / 1.6); X.fillStyle = '#eef3fa'; X.fillRect(x - s / 2, y - s / 2, s, s * 0.8); }
   X.restore();
-  // lips
-  X.save(); X.lineJoin = 'round'; X.strokeStyle = '#e8f4ff'; X.lineWidth = 2.4; pathOf(L); X.stroke(); pathOf(R); X.stroke();
-  X.strokeStyle = 'rgba(80,120,180,0.45)'; X.lineWidth = 6; X.globalAlpha = 0.5; pathOf(R.map(p => [p[0] + 4, p[1] + 3])); X.stroke(); X.restore();
+  // lips: rounded snow edges; the near lip overhangs as a small cornice
+  X.save(); X.lineJoin = X.lineCap = 'round';
+  X.strokeStyle = 'rgba(60,96,150,0.5)'; X.lineWidth = 5; pathOf(R.map(p => [p[0] + 3, p[1] + 4])); X.stroke();
+  X.strokeStyle = '#f4f9ff'; X.lineWidth = 3.2; pathOf(R); X.stroke(); X.lineWidth = 2.2; pathOf(L); X.stroke();
+  X.restore();
 }
 function ladderAt(t) {
   if (t < PT.ladder) return null;
@@ -142,6 +164,12 @@ function drawLadder(L) {
   X.strokeStyle = '#59606e'; X.lineWidth = 4; for (let i = 1; i < n; i++) { const u = i / n, x = lerp(A[0], B[0], u), y = lerp(A[1], B[1], u); X.beginPath(); X.moveTo(x, y - off); X.lineTo(x, y + off); X.stroke(); }
   for (const s of [-1, 1]) { X.strokeStyle = '#4a5160'; X.lineWidth = 7; X.beginPath(); X.moveTo(A[0], A[1] + s * off); X.lineTo(B[0], B[1] + s * off); X.stroke();
     X.strokeStyle = '#e4e9f0'; X.lineWidth = 3; X.beginPath(); X.moveTo(A[0], A[1] + s * off - 1); X.lineTo(B[0], B[1] + s * off - 1); X.stroke(); }
+  // fixed hand lines, staked to snow pickets on both sides
+  if (flat > 0.9) { const fa = a * io(seg(flat, 0.9, 1));
+    const pk = (x, y) => { X.strokeStyle = '#9aa3ae'; X.lineWidth = 3; X.beginPath(); X.moveTo(x, y + 4); X.lineTo(x, y - 26); X.stroke(); X.fillStyle = '#e0602a'; X.fillRect(x - 2, y - 26, 4, 5); };
+    X.globalAlpha = fa; const P0 = [A[0] - 70, A[1] - 2], P1 = [B[0] + 70, B[1] - 2];
+    for (const [dy, col] of [[-30, '#c0392b'], [-24, '#2c6fbf']]) { X.strokeStyle = col; X.lineWidth = 1.8; X.beginPath(); X.moveTo(P0[0], P0[1] - 24); X.quadraticCurveTo((P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2 + dy + 18, P1[0], P1[1] - 24); X.stroke(); }
+    pk(P0[0], P0[1]); pk(P1[0], P1[1]); X.globalAlpha = a; }
   // lashing where two ladders are tied together
   const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; X.strokeStyle = '#c0392b'; X.lineWidth = 2.2; for (let k = -2; k <= 2; k++) { X.beginPath(); X.moveTo(mx + k * 3, my - off - 2); X.lineTo(mx + k * 3 + 2, my + off + 2); X.stroke(); }
   X.restore();
@@ -167,7 +195,7 @@ function drawRope(team) {
   X.save(); X.lineCap = 'round';
   for (let k = 0; k < team.length - 1; k++) { const a = team[k], b = team[k + 1], ax = a.x, bx = b.x, ay = a.y - HARN, by = b.y - HARN;
     const mx = (ax + bx) / 2, overGap = (Math.min(ax, bx) < 1100 && Math.max(ax, bx) > 957) ? 50 : 0, sag = 16 + Math.abs(ax - bx) * 0.06 + overGap;
-    for (const [col, w, al] of [['rgba(255,214,150,0.4)', 8, 1], ['#d9b46a', 3.2, 1], ['#fff1cc', 1.2, 0.9]]) {
+    for (const [col, w, al] of [['rgba(40,20,10,0.25)', 5, 1], ['#d4582a', 3.2, 1], ['#f6a070', 1, 0.8]]) {
       X.strokeStyle = col; X.lineWidth = w; X.globalAlpha = al; X.beginPath(); X.moveTo(ax, ay); X.quadraticCurveTo(mx, Math.max(ay, by) + sag, bx, by); X.stroke(); } }
   X.restore();
 }
@@ -176,7 +204,11 @@ function diorama(t, tPose = t) {
   X.save();
   const shk = t > PT.crack && t < PT.crack + 1.6 ? 11 * (1 - seg(t, PT.crack, PT.crack + 1.6)) : 0;
   if (shk) X.translate(Math.sin(t * 83) * shk, Math.cos(t * 71) * shk * 0.7);
-  drawBackdrop(t, { ridges: RIDGES, sas: SAS });
+  if (CSCENE) { drawRealBackdrop(t, CSCENE);
+    // Camp 2 waiting on the far side of the glacier
+    for (const [x, y, c] of [[1500, 652, '#e0a22c'], [1548, 656, '#d8662a'], [1600, 650, '#e0a22c'], [1652, 658, '#e0a22c'], [1716, 654, '#b83a2c']]) tent(x, y, (y - HZ) * 0.42, { col: c });
+    prayerFlags(1470, 640, 1560, 650, 4, t, 0.8, 0.4); }
+  else drawBackdrop(t, { ridges: RIDGES, sas: SAS });
   drawCrack(tPose, crackOpen(tPose));
   const lad = ladderAt(tPose), team = teamState(tPose);
   if (lad && lad.flat > 0.85) drawLadder(lad);

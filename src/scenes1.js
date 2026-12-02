@@ -97,7 +97,9 @@ function sBaseCamp(t, s) {
   // the base camp itself: tent lights on the glacier
   const bc = proj(ground(...CAMPS.bc, 0.01), s);
   const bcA = env(t, T.c1 + 3, T.gather + 0.5, 1.5, 1.0) + env(t, T.fire - 0.5, T.c2, 0.8, 0.8);
-  if (bc) for (let i = 0; i < 9; i++) { const r = rng(40 + i); dotLight(bc.x + (r() - 0.5) * 70, bc.y + (r() - 0.3) * 10, 1.3, clamp(bcA) * (0.6 + 0.4 * Math.sin(t * 2 + i)), '255,200,130'); }
+  if (bc) { const ts = clamp(0.006 * 1080 * s.fl / bc.z, 3, 26), cols = ['#e0a22c', '#d8662a', '#e0a22c', '#b83a2c'];
+    for (let i = 0; i < 14; i++) { const r = rng(40 + i), x = bc.x + (r() - 0.5) * ts * 22, y = bc.y + (r() - 0.3) * ts * 3;
+      tent(x, y, ts * (0.8 + 0.4 * r()), { col: cols[i % 4], lit: clamp(bcA) * 0.7 * (0.6 + 0.4 * Math.sin(t * 2 + i)), a: clamp(bcA + 0.4) * clamp((t - T.c1) / 2) }); } }
   // milestones: route + camps
   const mA = env(t, T.bcMile, T.bcScan + 0.4, 0.6, 0.6);
   if (mA > 0) {
@@ -141,6 +143,8 @@ function sGathering(t, s) {
     // the eighteen arrive and stand in an arc; the leader steps forward and speaks
     const spots = TEAM.map((m, i) => { const an = Math.PI * (0.96 + 1.08 * i / (N - 1)); const y = 860 + Math.sin(an) * 175, depth = clamp((y - 685) / 230);
       return { m, i, x: cx + Math.cos(an) * 760, y, size: 165 + 95 * depth, depth }; }).sort((p, q) => p.y - q.y);
+    const ta = a * io(seg(t, T.gather, T.gather + 1.5)), tc = ['#e0a22c', '#d8662a', '#e0a22c', '#b83a2c', '#e0a22c'];
+    for (let i = 0; i < 11; i++) { const x = 120 + i * 172 + (hsh(i + 60) - 0.5) * 60, y = 690 + hsh(i + 61) * 26; tent(x, y, 44 + hsh(i + 62) * 14, { col: tc[i % 5], lit: 0.55, a: ta * 0.85 }); }
     spots.forEach(sp => {
       const r = rng(200 + sp.i), sx = r() * 1920, sy = 700 + r() * 380;
       const u = io5(seg(t, T.gather + 0.1 + sp.i * 0.05, T.gather + 2.0 + sp.i * 0.05));
@@ -176,6 +180,7 @@ function sGathering(t, s) {
     // back row first, then the fire, then the front row
     const drawSeat = st => { const size = 130 + 95 * (st.d + 1) / 2, m = TEAM[st.i];
       climber(m.id, m.look, st.x, st.y + 6, size, { a: fa * (1 - disperse), t, ph: st.i, pose: 'sit', light: '255,140,60', ldir: st.x < fx ? 1 : -1, lamt: 0.8 * flick, dim: 0.5 - 0.15 * (st.d + 1) / 2 }); };
+    for (let i = 0; i < 9; i++) { const x = 150 + i * 205 + (hsh(i + 80) - 0.5) * 50, y = 700 + hsh(i + 81) * 20; tent(x, y, 52 + hsh(i + 82) * 12, { col: ['#e0a22c', '#d8662a', '#b83a2c'][i % 3], lit: 0.5 + 0.2 * Math.sin(t * 1.3 + i), a: fa * (1 - disperse) * 0.8 }); }
     seats.filter(x => x.d < 0).forEach(drawSeat);
     X.save(); X.globalAlpha = fa; X.fillStyle = '#120a06'; for (let k = -2; k <= 2; k++) { X.save(); X.translate(fx + k * 10, fy + 8); X.rotate(k * 0.12); X.fillRect(-40, -3, 80, 6); X.restore(); } X.restore();
     flames(t, fx, fy, 150, 300, 170, fa);

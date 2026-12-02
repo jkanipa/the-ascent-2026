@@ -43,8 +43,8 @@ def main(target=None):
     import json
     js = "window.TEAM_PHOTOS = " + json.dumps(photos) + ";\n"
     order = ["gl.js", "film.js", "draw.js", "people.js", "characters.js"] + (
-        ["proto_common.js", P["js"], "proto_player.js"] if P else
-        ["proto_common.js", "proto_crevasse.js", "proto_lab.js", "scenes1.js", "scenes2.js", "scenes3.js", "player.js"])
+        ["proto_common.js", "scenery.js", P["js"], "proto_player.js"] if P else
+        ["proto_common.js", "scenery.js", "proto_crevasse.js", "proto_lab.js", "scenes1.js", "scenes2.js", "scenes3.js", "player.js"])
     if not P:   # the master edit: main film + challenge scenes
         js += "const EDIT = " + (SRC / "edit.json").read_text() + ";\n"
     js += "\n".join((SRC / n).read_text() for n in order)

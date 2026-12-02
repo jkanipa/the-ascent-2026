@@ -59,6 +59,7 @@ float h3(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
 float fbm(vec2 p){ float s=0., a=0.5; mat2 R=mat2(1.6,-1.2,1.2,1.6); for(int i=0;i<5;i++){ s+=a*n2(p); a*=0.5; p=R*p; } return s; }
+float crag(vec2 p){ float s=0., a=0.5; mat2 R=mat2(1.6,-1.2,1.2,1.6); for(int i=0;i<3;i++){ s+=a*(1.0-abs(n2(p))); a*=0.5; p=R*p; } return s; }
 float H(vec2 xz){ return texture(uH, xz/(2.*uExt)+0.5).r; }
 float det(vec2 xz){ return 0.010*(n2(xz*22.)+0.5*n2(xz*47.)) ; }
 float Hd(vec2 xz){ return H(xz)+det(xz); }
@@ -115,10 +116,19 @@ void main(){
     // big-scale normal for snow placement
     float E=0.05; vec3 nb=normalize(vec3(H(p.xz-vec2(E,0))-H(p.xz+vec2(E,0)), 2.0*E, H(p.xz-vec2(0,E))-H(p.xz+vec2(0,E))));
     float cav = clamp(1.0 + 3.5*(p.y - 0.25*(H(p.xz+vec2(0.12,0))+H(p.xz-vec2(0.12,0))+H(p.xz+vec2(0,0.12))+H(p.xz-vec2(0,0.12)))), 0.3, 1.25);
+    // crags: sharp ridged detail on steep rock, so faces read as broken stone, not clay
+    float steep = 1.0 - smoothstep(0.55, 0.85, nb.y);
+    { float ce=0.004; vec2 q=p.xz*34.0+vec2(p.y*9.0,0.0);
+      float c0=crag(q), cx=crag(q+vec2(ce*34.0,0)), cz=crag(q+vec2(0,ce*34.0));
+      vec3 cn = vec3(c0-cx, 0.0, c0-cz)*1.7; cn.y = 0.0;
+      n = normalize(n + cn*steep); }
     float snowN = fbm(p.xz*3.0)*0.35;
-    float snow = smoothstep(0.50+snowN, 0.78+snowN, nb.y*0.65+n.y*0.35) * smoothstep(0.15, 0.6, p.y + snowN);
+    float snow = smoothstep(0.47+snowN, 0.70+snowN, nb.y*0.5+n.y*0.5) * smoothstep(0.15, 0.6, p.y + snowN);
     snow = max(snow, smoothstep(0.25,0.12,p.y)*0.85);  // glacier
-    vec3 rock = mix(vec3(0.040,0.042,0.047), vec3(0.085,0.080,0.078), smoothstep(-0.3,0.3,fbm(p.xz*6.0)));
+    // strata: horizontal bands in the rock, one warm band high on the summit pyramid
+    float band = n2(vec2(p.y*26.0 + 1.5*n2(p.xz*2.0), 0.5));
+    vec3 rock = mix(vec3(0.034,0.036,0.041), vec3(0.090,0.084,0.080), smoothstep(-0.3,0.3,fbm(p.xz*6.0)+0.35*band));
+    rock = mix(rock, vec3(0.13,0.105,0.075), smoothstep(0.10,0.0,abs(p.y-3.25-0.1*n2(p.xz*4.0)))*0.8);
     vec3 alb = mix(rock, vec3(0.86,0.90,0.97), snow);
     float sh = shadow(p+n*0.004, uSun);
     float dif = clamp(dot(n,uSun),0.0,1.0);

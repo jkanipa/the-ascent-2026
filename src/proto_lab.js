@@ -43,10 +43,17 @@ const LBEATS = [[0, 'Site A'], [LT.tear0, 'The move'], [LT.crack0, 'Unsafe'], [L
 // ── world ──
 const G = 880, LSZ = 175, LHARN = 77, HA = 1000, HB = 3350, PANB = 2350;
 const LOOK = id => id === 'leader' ? LEADER.look : (TEAM.find(p => p.id === id) || TEAM[0]).look;
-let LRIDGES = null, LSAS = null, BCRACKS = null;
+let LRIDGES = null, LSAS = null, BCRACKS = null, LSCENE = null, LTENTS = [];
 function buildLab() {
   LRIDGES = [makeRidge(11, 610, 13, 170, 330, 190, 380, -200, 3800), makeRidge(23, 650, 16, 90, 200, 150, 300, -200, 4000), makeRidge(37, 690, 12, 40, 110, 200, 400, -200, 4400)];
   LSAS = makeSnowfield(4600, 110);
+  if (PGL) LSCENE = { view: 'bc', ground: makeGround('moraine', PANB + 1400) };
+  // Base Camp: expedition tents scattered over the moraine (world x, ground y, colour), far to near
+  const rt = rng(303), cols = ['#e0a22c', '#e0a22c', '#d8662a', '#e0a22c', '#b83a2c', '#d8662a', '#3f6e52', '#e8b640'];
+  LTENTS = [];
+  for (let i = 0; i < 30; i++) { const y = 690 + Math.pow(rt(), 1.2) * 150, wx = i < 24 ? -500 + rt() * 2900 : 3800 + rt() * 900; if (Math.abs(wx - HA) < 230 && y > 780) continue;
+    LTENTS.push({ wx, y, s: (y - HZ) * 0.42, col: cols[i % cols.length], side: 1 }); }
+  LTENTS.sort((a, b) => a.y - b.y);
   const r = rng(77); BCRACKS = [];
   for (let k = 0; k < 7; k++) { const dir = k % 2 ? 1 : -1, pts = [[HB + (r() - 0.5) * 200, G - 18]]; let ang = (dir > 0 ? 0 : Math.PI) + (r() - 0.5) * 0.5;
     for (let i = 0; i < 14; i++) { ang += (r() - 0.5) * 0.7; const p = pts[pts.length - 1]; pts.push([p[0] + Math.cos(ang) * 22, p[1] + Math.abs(Math.sin(ang)) * 9 + 3]); }
@@ -94,11 +101,13 @@ function hut(x, prog, lights, v2, t) {
   X.restore();
   if (lights > 0 && prog > 0.9) { glow(x - 15, b - 112, 260, 'rgba(255,200,130,0.35)', lights); dotLight(x + 230, b - 150, 4, lights); }
 }
-// the new building: glass panels, row by row; tilt sinks it to the right; dem drops it top-first
+// the new building: a three-storey concrete frame with ribbon glazing, bay by bay; tilt sinks it to the right; dem drops it top-first into rubble
 function building(x, prog, tilt, dem, lights, flick, t) {
-  if (prog <= 0.001 || dem >= 1) return; const b = G - 18, w = 460, h = 330, x0 = x - w / 2;
+  if (prog <= 0.001) return; const b = G - 18, w = 460, h = 330, x0 = x - w / 2;
+  if (dem > 0.55) rubble(x, b, io(seg(dem, 0.55, 1)));
+  if (dem >= 1) return;
   X.save(); X.translate(x0, b); X.rotate(tilt); X.translate(0, tilt * 200);
-  let p = part(prog, 0, 0.1); X.globalAlpha = p.a * (1 - io(seg(dem, 0.75, 1))); X.fillStyle = '#9da5b0'; X.fillRect(-14, -14 + p.dy, w + 28, 14);
+  let p = part(prog, 0, 0.1); X.globalAlpha = p.a * (1 - io(seg(dem, 0.75, 1))); X.fillStyle = '#8f8b84'; X.fillRect(-14, -14 + p.dy, w + 28, 14); X.fillStyle = '#aaa69e'; X.fillRect(-14, -14 + p.dy, w + 28, 3);
   const cols = 4, rows = 3, pw = w / cols, ph = (h - 30) / rows, flk = flick > 0 && Math.sin(t * 37) > 0.2 ? 0.25 : 1;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c, a0 = 0.3 + i * 0.045;
     p = part(prog, a0, a0 + 0.12); if (p.a <= 0) continue;
@@ -106,15 +115,35 @@ function building(x, prog, tilt, dem, lights, flick, t) {
     if (du >= 1) continue;
     X.save(); X.globalAlpha = p.a * (1 - du * 0.9); const px = c * pw, py = -14 - (r + 1) * ph + p.dy + fall;
     X.translate(px + pw / 2, py + ph / 2); X.rotate(du * (c % 2 ? 0.6 : -0.5)); X.translate(-pw / 2, -ph / 2);
-    const g = X.createLinearGradient(0, 0, pw, ph); g.addColorStop(0, '#b8d4ec'); g.addColorStop(1, '#5d84ab'); X.fillStyle = g; X.fillRect(0, 0, pw, ph);
-    if (lights > 0 && hsh(i + 3) > 0.35) { X.fillStyle = `rgba(255,214,160,${0.5 * lights * flk})`; X.fillRect(6, ph * 0.35, pw - 12, ph * 0.55); }
-    X.strokeStyle = 'rgba(255,255,255,0.55)'; X.lineWidth = 2; X.beginPath(); X.moveTo(pw * 0.15, ph * 0.85); X.lineTo(pw * 0.5, ph * 0.1); X.stroke();
-    X.strokeStyle = '#e6e9ee'; X.lineWidth = 5; X.strokeRect(0, 0, pw, ph); X.restore(); }
+    // concrete: columns and the floor slab, lit from the right
+    const cg = X.createLinearGradient(0, 0, pw, 0); cg.addColorStop(0, '#b3afa7'); cg.addColorStop(1, '#d6d2ca'); X.fillStyle = cg; X.fillRect(0, 0, pw, ph);
+    X.fillStyle = '#9b968e'; X.fillRect(0, ph - 9, pw, 9); X.fillStyle = 'rgba(255,255,255,0.35)'; X.fillRect(0, ph - 9, pw, 1.5);
+    // glazing: the sky reflected, darker below; warm interior when the lights are on
+    const gx = 8, gy = 10, gw = pw - 16, gh = ph - 26;
+    const gg = X.createLinearGradient(0, gy, 0, gy + gh); gg.addColorStop(0, '#8ea3c2'); gg.addColorStop(0.45, '#4a5f82'); gg.addColorStop(1, '#232f45'); X.fillStyle = gg; X.fillRect(gx, gy, gw, gh);
+    if (lights > 0 && hsh(i + 3) > 0.3) { const lg = X.createLinearGradient(0, gy, 0, gy + gh); lg.addColorStop(0, `rgba(255,214,160,${0.15 * lights * flk})`); lg.addColorStop(1, `rgba(255,190,120,${0.55 * lights * flk})`); X.fillStyle = lg; X.fillRect(gx, gy, gw, gh); }
+    X.fillStyle = 'rgba(255,255,255,0.16)'; X.beginPath(); X.moveTo(gx + gw * 0.15, gy + gh); X.lineTo(gx + gw * 0.55, gy); X.lineTo(gx + gw * 0.75, gy); X.lineTo(gx + gw * 0.35, gy + gh); X.closePath(); X.fill();
+    X.strokeStyle = '#3a4050'; X.lineWidth = 2; X.beginPath(); X.moveTo(gx + gw / 2, gy); X.lineTo(gx + gw / 2, gy + gh); X.stroke(); X.lineWidth = 1.5; X.strokeRect(gx, gy, gw, gh);
+    X.fillStyle = 'rgba(0,0,0,0.25)'; X.fillRect(gx, gy + gh, gw, 2.5);
+    if (r === 0 && c === 1) { X.fillStyle = '#2b3240'; X.fillRect(gx + 6, gy + 8, gw - 12, gh - 8); X.fillStyle = 'rgba(160,190,230,0.4)'; X.fillRect(gx + 8, gy + 10, gw / 2 - 10, gh - 12); }   // entrance
+    X.restore(); }
   p = part(prog, 0.85, 0.96); const ra = p.a * (1 - io(seg(dem, 0, 0.2)));
-  if (ra > 0) { X.globalAlpha = ra; X.fillStyle = '#e6e9ee'; X.fillRect(-10, -h - 16 + p.dy, w + 20, 18); X.fillStyle = '#14161c'; X.fillRect(w / 2 - 110, -h - 50 + p.dy, 220, 32);
-    text(LAB.siteB, w / 2, -h - 28 + p.dy, { font: F.mono(15, 400), color: '#e8f2ff', align: 'center', a: ra, noUnder: true }); }
+  if (ra > 0) { X.globalAlpha = ra; X.fillStyle = '#c4c0b8'; X.fillRect(-10, -h - 16 + p.dy, w + 20, 18); X.fillStyle = '#9b968e'; X.fillRect(-10, -h + 0 + p.dy, w + 20, 2);
+    X.strokeStyle = '#7c7870'; X.lineWidth = 1.5; for (let k = 0; k <= 12; k++) { X.beginPath(); X.moveTo(-6 + k * 39, -h - 16 + p.dy); X.lineTo(-6 + k * 39, -h - 34 + p.dy); X.stroke(); } X.beginPath(); X.moveTo(-6, -h - 34 + p.dy); X.lineTo(w + 6, -h - 34 + p.dy); X.stroke();   // roof railing
+    X.fillStyle = '#8d939b'; X.fillRect(w - 120, -h - 48 + p.dy, 70, 32);                                                                                                         // rooftop plant
+    X.fillStyle = '#14161c'; X.fillRect(w / 2 - 110, -h - 80 + p.dy, 220, 30);
+    text(LAB.siteB, w / 2, -h - 59 + p.dy, { font: F.mono(15, 400), color: '#e8f2ff', align: 'center', a: ra, noUnder: true }); }
   X.restore();
 }
+// what is left after the demolition: broken slabs, blocks and bent rebar
+function rubble(x, b, a) { if (a <= 0) return; const r = rng(818); X.save(); X.globalAlpha = a;
+  X.fillStyle = 'rgba(20,18,16,0.3)'; X.beginPath(); X.ellipse(x, b + 4, 300, 22, 0, 0, 7); X.fill();
+  X.fillStyle = '#7d7871'; X.beginPath(); X.moveTo(x - 280, b + 6); X.quadraticCurveTo(x - 120, b - 70 * a, x + 10, b - 84 * a); X.quadraticCurveTo(x + 150, b - 60 * a, x + 290, b + 6); X.closePath(); X.fill();
+  for (let i = 0; i < 46; i++) { const u = r() * 2 - 1, px = x + u * 250, top = b - (1 - u * u) * 78 * a, py = top + r() * (b - top), sw = 14 + r() * 34, sh = 8 + r() * 16, ang = (r() - 0.5) * 1.2, tone = 150 + r() * 70;
+    X.save(); X.translate(px, py); X.rotate(ang); X.fillStyle = `rgb(${tone},${tone - 4},${tone - 10})`; X.fillRect(-sw / 2, -sh / 2, sw, sh); X.fillStyle = 'rgba(0,0,0,0.25)'; X.fillRect(-sw / 2, sh / 2 - 3, sw, 3);
+    if (r() > 0.75) { X.fillStyle = '#3d4a63'; X.fillRect(-sw / 2 + 3, -sh / 2 + 2, sw * 0.5, sh * 0.5); } X.restore(); }
+  X.strokeStyle = '#6b4b36'; X.lineWidth = 1.8; for (let i = 0; i < 9; i++) { const px = x + (r() - 0.5) * 360, py = b - r() * 50 * a; X.beginPath(); X.moveTo(px, py); X.quadraticCurveTo(px + 10, py - 30, px + (r() - 0.5) * 40, py - 40 - r() * 20); X.stroke(); }
+  X.restore(); }
 function cracksB(p) { if (p <= 0) return; X.save(); X.lineCap = 'round';
   for (const c of BCRACKS) { const u = clamp((p - c.d) / (1 - c.d)); if (u <= 0) continue; const n = Math.max(2, Math.ceil(u * c.pts.length));
     X.strokeStyle = 'rgba(25,45,85,0.85)'; X.lineWidth = 2.4; pathOf(c.pts.slice(0, n)); X.stroke(); X.strokeStyle = 'rgba(160,200,240,0.6)'; X.lineWidth = 0.8; pathOf(c.pts.slice(0, n).map(q => [q[0] + 1, q[1] + 1.5])); X.stroke(); }
@@ -124,9 +153,12 @@ function redTag(x, y, a, t) { if (a <= 0) return; const s = 1 + 0.6 * (1 - eo(cl
   X.fillStyle = '#c0392b'; X.fillRect(-120, -36, 240, 72); X.strokeStyle = '#fff'; X.lineWidth = 2; X.strokeRect(-112, -28, 224, 56); X.restore();
   X.save(); X.translate(x, y); X.rotate(-0.07); X.scale(s, s); text('UNSAFE', 0, 2, { font: F.sans(30, 500), ls: 8, color: '#fff', align: 'center', a: clamp(a * 2), noUnder: true });
   text('[to be demolished]', 0, 22, { font: F.mono(12), color: '#ffe5e0', align: 'center', a: clamp(a * 2), ph: '#ffe5e0' }); X.restore(); }
+let DPUFF = null;
+function dustPuff() { if (DPUFF) return DPUFF; DPUFF = document.createElement('canvas'); DPUFF.width = DPUFF.height = 128; const c = DPUFF.getContext('2d');
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(176,166,152,0.95)'); g.addColorStop(0.5, 'rgba(160,150,138,0.5)'); g.addColorStop(1, 'rgba(150,142,132,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return DPUFF; }
 function dust(x, y, p, w = 520) { if (p <= 0 || p >= 1) return; X.save();
   for (let i = 0; i < 40; i++) { const r1 = hsh(i + 5), r2 = hsh(i + 55), u = clamp(p * 1.3 - r2 * 0.3), s = 60 + 160 * eo(u) * (0.6 + r1);
-    X.globalAlpha = 0.55 * Math.sin(Math.PI * u); X.drawImage(puff(), x + (r1 - 0.5) * w - s, y - 40 - u * 140 * r2 - s * 0.6, s * 2, s * 1.2); }
+    X.globalAlpha = 0.6 * Math.sin(Math.PI * u); X.drawImage(dustPuff(), x + (r1 - 0.5) * w - s, y - 40 - u * 140 * r2 - s * 0.6, s * 2, s * 1.2); }
   X.restore(); }
 function sled(x, crates, t) { const y = G - 6;
   X.save(); X.strokeStyle = '#6b4a2a'; X.lineWidth = 3.5; X.lineCap = 'round';
@@ -174,6 +206,15 @@ function cast(t) {
 function sledX(t) { const hx = heroX(t); return t < LT.ret0 - 0.3 ? hx - 175 : hx + 175; }
 function crateAmt(t) { return Math.max(seg(t, LT.tear0 + 0.6, LT.tear1 + 0.2) * (1 - seg(t, LT.bBuild1 - 1.1, LT.bBuild1 - 0.1)), seg(t, LT.dem1 - 0.4, LT.dem1 + 0.4) * (1 - seg(t, LT.rebuild0, LT.rebuild0 + 1.2))); }
 
+// Base Camp props in world space; px() gives the perspective-correct x for something standing at screen y (far things pan slower)
+function baseCamp(t, cx) {
+  const px = (wx, y) => wx + (cx - 960) * (1 - Math.max(0, (y - HZ) / (GREF - HZ)));
+  for (const q of LTENTS) if (q.y < 760) tent(px(q.wx, q.y), q.y, q.s, { col: q.col, side: q.side });
+  messTent(px(1850, 748), 748, 40, { col: '#4a6683' });
+  chorten(px(260, 808), 808, 116, t);
+  for (const q of LTENTS) if (q.y >= 760) tent(px(q.wx, q.y), q.y, q.s, { col: q.col, side: q.side });
+  prayerFlags(px(-380, 700), 700, px(-80, 744), 744, 10, t, 0.9, 0.7);
+}
 // ── the whole illustrated world at time t ──
 function labWorld(t, view) {
   const cx = view ? view.cx : camX(t) + 960, z = view ? view.z : 1;
@@ -182,11 +223,13 @@ function labWorld(t, view) {
   if (shk) X.translate(Math.sin(t * 83) * shk, Math.cos(t * 71) * shk * 0.6);
   if (z !== 1) { X.translate(960, 540); X.scale(z, z); X.translate(-960, -540); }
   // backdrop with parallax; widen it under zoom
-  X.save(); if (z < 1) { X.translate(960, 540); X.scale(1 / z, 1 / z); X.translate(-960, -540); } drawBackdrop(t, { ridges: LRIDGES, sas: [] }, cx - 960); X.restore();
+  if (PGL) { X.save(); if (z < 1) { X.translate(960, 540); X.scale(1 / z, 1 / z); X.translate(-960, -540); } drawSky(t, LSCENE, cx - 960, z); X.restore(); drawLand(LSCENE, cx - 960, z); }
+  else { X.save(); if (z < 1) { X.translate(960, 540); X.scale(1 / z, 1 / z); X.translate(-960, -540); } drawBackdrop(t, { ridges: LRIDGES, sas: [] }, cx - 960); X.restore(); }
   X.translate(960 - cx, 0);
-  // snowfield ripples in world space
-  X.save(); X.lineCap = 'round'; for (const [x, y, len, r] of LSAS) { X.globalAlpha = 0.25 + r * 0.25; X.strokeStyle = r > 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(110,135,175,0.6)'; X.lineWidth = 0.8 + (y - 640) / 260;
-    X.beginPath(); X.moveTo(x, y); X.quadraticCurveTo(x + len * 0.5, y - 4 - r * 6, x + len, y + 2); X.stroke(); } X.restore();
+  if (PGL) baseCamp(t, cx);
+  // snowfield ripples in world space (illustrated fallback only)
+  if (!PGL) { X.save(); X.lineCap = 'round'; for (const [x, y, len, r] of LSAS) { X.globalAlpha = 0.25 + r * 0.25; X.strokeStyle = r > 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(110,135,175,0.6)'; X.lineWidth = 0.8 + (y - 640) / 260;
+    X.beginPath(); X.moveTo(x, y); X.quadraticCurveTo(x + len * 0.5, y - 4 - r * 6, x + len, y + 2); X.stroke(); } X.restore(); }
   tracks(t);
   cracksB(seg(t, LT.crack0, LT.tilt1) * (1 - seg(t, LT.dem1, LT.dem1 + 3) * 0.6));
   const lightsA = Math.max(io(seg(t, LT.lights1, LT.lights1 + 0.6)) * (1 - seg(t, LT.tear0, LT.tear0 + 0.4)), io(seg(t, LT.rebuild1 + 0.2, LT.rebuild1 + 0.8)) * 1.25);
@@ -287,5 +330,5 @@ function labFrame(t, glc, scale) {
   if (blk > 0) { X.save(); X.globalAlpha = blk; X.fillStyle = '#000'; X.fillRect(0, 0, 1920, 1080); X.restore(); }
   if (t > 1 && t < LT.dur - 2) text('PROTOTYPE  ·  [ice-blue brackets] = placeholder', 1848, 1050, { font: F.mono(11), ls: 1, color: 'rgba(232,226,214,0.45)', align: 'right', a: 0.8, noUnder: true });
 }
-const PROTO_LAB = { dur: LT.dur, beats: LBEATS, gl: false, init: buildLab, frame: labFrame, deep: buildLabDeep, poster: 22.9 };
+const PROTO_LAB = { dur: LT.dur, beats: LBEATS, gl: true, init: buildLab, frame: labFrame, deep: buildLabDeep, poster: 22.9 };
 var PROTO = PROTO_LAB;
