@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Ascent · Prototype — The Crevasse</title>
+<title>{{PAGETITLE}}</title>
 <style>
 /*FONTS*/
 html,body{margin:0;height:100%;background:#020308;overflow:hidden;cursor:default}
@@ -28,7 +28,7 @@ body.idle #ui{opacity:0}
   background:radial-gradient(ellipse at 50% 60%,rgba(20,26,44,.55),rgba(2,3,8,.92));cursor:pointer;transition:opacity .9s ease}
 #start.gone{opacity:0;pointer-events:none}
 #start .k{font-family:'Jost';font-size:12px;letter-spacing:.55em;color:rgba(244,226,176,.75);text-transform:uppercase;margin-bottom:26px}
-#start .t{font-family:'Cormorant Garamond';font-weight:300;font-size:84px;letter-spacing:.32em;color:#f1e6cc;margin-right:-.32em}
+#start .t{font-family:'Cormorant Garamond';font-weight:300;font-size:clamp(34px,4.6vw,84px);letter-spacing:.28em;color:#f1e6cc;margin-right:-.28em;text-align:center;white-space:nowrap}
 #start .r{width:280px;height:1px;background:linear-gradient(90deg,transparent,#d9b46a,transparent);margin:30px 0}
 #start .b{font-family:'Jost';font-size:13px;letter-spacing:.45em;color:#f4e2b0;text-transform:uppercase;border:1px solid rgba(244,226,176,.45);
   padding:16px 34px 15px 40px}
@@ -79,7 +79,7 @@ body.render #deep{display:none}
   <div id="ui"><div id="bar"><div id="track"></div><div id="fill"></div></div>
     <div id="ctl"><span id="lbl"><b>Space</b> play / pause &nbsp;·&nbsp; <b>← →</b> beats &nbsp;·&nbsp; <b>↓</b> deep dive &nbsp;·&nbsp; <b>F</b> full screen &nbsp;·&nbsp; <b>M</b> sound</span><span id="time">0:00</span></div></div>
   <div id="deep"></div>
-  <div id="start"><div class="k">The Ascent · Prototype · Challenge 01</div><div class="t">THE CREVASSE</div><div class="r"></div>
+  <div id="start"><div class="k">{{KICKER}}</div><div class="t">{{TITLE}}</div><div class="r"></div>
     <div class="b">Play</div><div class="h">sound on · press ↓ any time for the deep dive</div></div>
 </div>
 <!--AUDIO-->

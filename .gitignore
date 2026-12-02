@@ -1,6 +1,7 @@
 # build output and renders (regenerate with build.py / build.sh)
 dist/
 dist-proto/
+dist-lab/
 out/
 *.mp4
 *.part.mp4

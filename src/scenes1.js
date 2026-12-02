@@ -76,8 +76,9 @@ function sCards(t) {
 }
 // small persistent chapter marker, top-left
 function sMarker(t) {
-  let c = null; for (const x of CARDS) if (t >= x.t + CARD_LEN - 0.3) c = x;
-  if (!c || t > T.roster) return; const a = io(seg(t, c.t + CARD_LEN - 0.3, c.t + CARD_LEN + 0.8)) * (1 - io(seg(t, T.roster - 1, T.roster)));
+  let c = null; for (const x of CARDS) if (t >= x.t + 0.4) c = x;
+  if (!c || t > T.roster) return; const nx = CARDS[CARDS.indexOf(c) + 1];
+  const a = io(seg(t, c.t + 0.4, c.t + 1.8)) * (1 - io(seg(t, T.roster - 1, T.roster))) * (nx ? 1 - io(seg(t, nx.t - 0.6, nx.t + 0.3)) : 1);
   text(c.n + '  ·  ' + c.title.toUpperCase(), 72, 78, { font: F.sans(12, 500), ls: 5, color: GOLD_HI, a: a * 0.9 });
   hair(72, 92, 72 + 44, 92, a * 0.7);
   if (c.alt) text(c.alt, 1848, 78, { font: F.mono(12), ls: 3, color: GOLD, align: 'right', a: a * 0.75 });

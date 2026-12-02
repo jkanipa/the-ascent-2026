@@ -183,7 +183,7 @@ const ENV = {
 function expoBlur(t) {
   let ex = 1.0, bl = 0;
   ex *= 0.12 + 0.88 * io(seg(t, PRO_OFF + 1.0, PRO_OFF + 6.0));                          // the world fades up after the hairline
-  for (const c of CARDS) { const k = env(t, c.t - 0.4, c.t + CARD_LEN, 0.9, 1.1); ex *= 1 - 0.55 * k; bl = Math.max(bl, 7 * k); }
+  // chapter cards removed: no full-screen dim/blur at chapter starts
   const dim = (a, b, e, b2) => { const k = env(t, a, b, 1.0, 1.0); ex *= 1 - e * k; bl = Math.max(bl, b2 * k); };
   dim(T.gather, T.fire - 0.3, 0.55, 9);
   dim(T.tf, T.clear, 0.35, 5);
