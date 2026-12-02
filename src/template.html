@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ascent — 2026 · Plant Modeling Year Recap</title>
+<style>
+/*FONTS*/
+html,body{margin:0;height:100%;background:#020308;overflow:hidden;cursor:default}
+body.idle{cursor:none}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000;overflow:hidden}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#gl{transition:none}
+#ui{position:absolute;left:0;right:0;bottom:0;height:120px;opacity:1;transition:opacity .6s ease;pointer-events:none;
+  background:linear-gradient(to top,rgba(2,3,8,.82),rgba(2,3,8,0));font-family:'Jost',sans-serif}
+body.idle #ui{opacity:0}
+#bar{position:absolute;left:56px;right:56px;bottom:46px;height:22px;pointer-events:auto;cursor:pointer}
+#track{position:absolute;left:0;right:0;top:10px;height:1px;background:rgba(244,226,176,.22)}
+#fill{position:absolute;left:0;top:10px;height:1px;background:linear-gradient(90deg,#a07c3a,#f4e2b0);width:0}
+.tick{position:absolute;top:5px;width:1px;height:11px;background:rgba(244,226,176,.55)}
+.tick span{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;letter-spacing:.22em;
+  text-transform:uppercase;color:rgba(244,226,176,.55);transition:color .3s}
+.tick.on span{color:#f4e2b0}
+#ctl{position:absolute;left:56px;right:56px;bottom:14px;display:flex;justify-content:space-between;color:rgba(232,226,214,.6);
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+#ctl b{color:#f4e2b0;font-weight:400}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 60%,rgba(20,26,44,.55),rgba(2,3,8,.92));cursor:pointer;transition:opacity .9s ease}
+#start.gone{opacity:0;pointer-events:none}
+#start .k{font-family:'Jost';font-size:12px;letter-spacing:.55em;color:rgba(244,226,176,.75);text-transform:uppercase;margin-bottom:26px}
+#start .t{font-family:'Cormorant Garamond';font-weight:300;font-size:84px;letter-spacing:.32em;color:#f1e6cc;margin-right:-.32em}
+#start .r{width:280px;height:1px;background:linear-gradient(90deg,transparent,#d9b46a,transparent);margin:30px 0}
+#start .b{font-family:'Jost';font-size:13px;letter-spacing:.45em;color:#f4e2b0;text-transform:uppercase;border:1px solid rgba(244,226,176,.45);
+  padding:16px 34px 15px 40px}
+#start .h{font-family:'Jost';font-size:11px;letter-spacing:.25em;color:rgba(232,226,214,.45);margin-top:30px;text-transform:uppercase}
+body.render #ui, body.render #start{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="ui"><div id="bar"><div id="track"></div><div id="fill"></div></div>
+    <div id="ctl"><span id="lbl"><b>Space</b> play / pause &nbsp;·&nbsp; <b>← →</b> chapters &nbsp;·&nbsp; <b>F</b> full screen &nbsp;·&nbsp; <b>M</b> sound</span><span id="time">0:00</span></div></div>
+  <div id="start"><div class="k">Plant Modeling · SiL &amp; HiL · eDrive</div><div class="t">THE ASCENT</div><div class="r"></div>
+    <div class="b">Begin the climb</div><div class="h">2026 year in review · sound on</div></div>
+</div>
+<!--AUDIO-->
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+The Ascent — 2026 year recap (internal)
+
+Picture: procedural, made entirely in code (WebGL2 terrain and sky, Canvas 2D overlay). No stock imagery, no generated images.
+Sound: synthesised in code (numpy); no samples.
+
+Fonts (SIL Open Font License 1.1, subsets embedded in the HTML):
+  Cormorant Garamond — Christian Thalmann / Catharsis Fonts — https://github.com/google/fonts/tree/main/ofl/cormorantgaramond
+  Jost — Owen Earl (indestructible type*) — https://github.com/google/fonts/tree/main/ofl/jost
+  JetBrains Mono — JetBrains — https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
+  Licence texts: src/fonts-raw/OFL-*.txt
+
+Production tools: lemo-opuscar core (frame capture core/render/video.mjs, mastering core/render/mux.sh,
+foley helpers core/audio/sfx.py), used from ../repos/lemo-opuscar under its licence; ffmpeg; headless Chromium (Playwright).

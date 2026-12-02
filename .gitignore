@@ -1,0 +1,14 @@
+# build output and renders (regenerate with build.py / build.sh)
+dist/
+dist-proto/
+out/
+*.mp4
+*.part.mp4
+*.lock
+# face photos of real people stay local
+team/*.jpg
+team/*.jpeg
+team/*.png
+team/*.webp
+.DS_Store
+__pycache__/
